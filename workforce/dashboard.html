@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="wf-token" content="__TOKEN__" />
+<title>Workforce OS &middot; Mission Control</title>
+<style>
+  :root {
+    --bg: #120e17; --rail: #15111b; --card: #1b1624; --card2: #221b2e;
+    --line: rgba(255,255,255,.07); --line2: rgba(255,255,255,.12);
+    --text: #f1ebe3; --muted: #9a90a6; --dim: #6f667b;
+    --gold: #d9a45b; --green: #4cc38a; --amber: #e3a04d; --red: #e0607e; --blue: #6ea8fe;
+    --serif: "Instrument Serif","Cormorant Garamond",Georgia,"Times New Roman",serif;
+    --mono: ui-monospace,"Cascadia Mono",Consolas,monospace;
+    --sans: "Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: var(--sans); color: var(--text); min-height: 100vh;
+    background: radial-gradient(900px 520px at 88% -6%, rgba(130,62,78,.28), transparent 62%), var(--bg);
+    display: grid; grid-template-columns: 244px 1fr;
+  }
+  aside {
+    background: var(--rail); border-right: 1px solid var(--line);
+    padding: 24px 16px; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    display: flex; flex-direction: column;
+  }
+  .eyebrow { font-family: var(--mono); font-size: 10.5px; letter-spacing: .2em; color: var(--muted); text-transform: uppercase; }
+  .brand { font-size: 21px; font-weight: 600; margin: 6px 0 22px 4px; }
+  .brand em, .accent { font-family: var(--serif); font-style: italic; color: var(--gold); font-weight: 400; font-size: 1.15em; }
+  .nav-label { font-family: var(--mono); font-size: 10px; letter-spacing: .2em; color: var(--dim); text-transform: uppercase; margin: 18px 8px 8px; }
+  .nav-btn {
+    width: 100%; display: flex; align-items: center; gap: 12px; text-align: left;
+    background: transparent; border: 0; border-left: 2px solid transparent; color: var(--muted);
+    padding: 11px 12px; border-radius: 0 8px 8px 0; cursor: pointer; font: inherit; font-size: 14.5px;
+  }
+  .nav-btn:hover { color: var(--text); background: rgba(255,255,255,.03); }
+  .nav-btn.active { color: var(--text); background: rgba(130,92,200,.16); border-left-color: var(--gold); }
+  .nav-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.6; flex-shrink: 0; }
+  .agent-link { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 14.5px; color: var(--text); border: 0; background: none; width: 100%; font-family: inherit; text-align: left; }
+  .agent-link:hover { background: rgba(255,255,255,.04); }
+  .avatar { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .rail-sep { height: 1px; background: var(--line); margin: 14px 8px; }
+  .wired { margin-top: auto; padding: 14px 8px 0; }
+  .wired .names { font-family: var(--mono); font-size: 11px; color: var(--muted); line-height: 1.7; word-break: break-word; }
+
+  main { padding: 30px 40px 60px; min-width: 0; max-width: 1360px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+  .kicker { display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 11px; letter-spacing: .2em; color: var(--muted); text-transform: uppercase; }
+  .kicker .roman { font-family: var(--serif); font-style: italic; color: var(--gold); font-size: 20px; letter-spacing: 0; text-transform: none; }
+  .kicker .bar { width: 34px; height: 1px; background: var(--line2); }
+  h1 { font-size: 54px; line-height: 1.05; font-weight: 600; letter-spacing: -.02em; margin: 14px 0 10px; }
+  .sub { color: var(--muted); font-size: 17px; margin: 0 0 12px; }
+  .clock { font-family: var(--mono); font-size: 11px; letter-spacing: .16em; color: var(--muted); text-transform: uppercase; }
+  .clock i { font-family: var(--serif); color: var(--gold); font-size: 13px; margin-right: 8px; letter-spacing: 0; }
+  .toolbar { display: flex; gap: 10px; align-items: center; }
+  .chip { display: inline-flex; align-items: center; gap: 9px; font-size: 13px; padding: 9px 14px; border-radius: 9px; background: var(--card); border: 1px solid var(--line); color: var(--text); cursor: pointer; font-family: inherit; }
+  .chip.static { cursor: default; font-family: var(--mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .chip:hover:not(.static) { border-color: var(--line2); }
+  .bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; }
+  .bars i { width: 3px; border-radius: 1px; background: var(--green); }
+  .bars i:nth-child(1){height:60%} .bars i:nth-child(2){height:100%} .bars i:nth-child(3){height:75%} .bars i:nth-child(4){height:90%}
+  .bars.warn i { background: var(--amber); } .bars.err i { background: var(--red); }
+
+  .tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin: 26px 0 8px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 16px 14px; min-height: 112px; }
+  .tile .lab { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 10.5px; letter-spacing: .18em; color: var(--muted); text-transform: uppercase; }
+  .tile .val { font-size: 23px; font-weight: 600; margin: 12px 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .val.mono { font-family: var(--serif); font-style: italic; color: var(--gold); font-weight: 400; font-size: 28px; }
+  .tile .note { font-family: var(--mono); font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; box-shadow: 0 0 8px currentColor; color: var(--green); }
+  .dot.warn { background: var(--amber); color: var(--amber); } .dot.err { background: var(--red); color: var(--red); } .dot.idle { background: var(--dim); color: transparent; }
+
+  .divider { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 44px 0; color: var(--gold); }
+  .divider::before, .divider::after { content: ""; width: 160px; height: 1px; background: var(--line2); }
+
+  .agents { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 18px; }
+  .acard {
+    --tint: #7c5cff; text-align: left; font: inherit; color: inherit; cursor: pointer;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--tint) 20%, #1b1624), #1b1624 72%);
+    border: 1px solid color-mix(in srgb, var(--tint) 28%, transparent); border-radius: 14px; padding: 20px;
+    transition: transform .15s ease, border-color .15s ease;
+  }
+  .acard:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--tint) 60%, transparent); }
+  .acard .row1 { display: flex; justify-content: space-between; align-items: flex-start; }
+  .icon { width: 44px; height: 44px; border-radius: 11px; display: grid; place-items: center; font-weight: 700; font-size: 17px; color: #fff; background: var(--tint); box-shadow: 0 0 0 5px color-mix(in srgb, var(--tint) 18%, transparent); }
+  .status { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; }
+  .status.online { color: var(--green); } .status.degraded { color: var(--amber); } .status.offline { color: var(--red); }
+  .acard h3 { font-size: 24px; font-weight: 600; margin: 18px 0 8px; display: flex; justify-content: space-between; }
+  .acard h3 span { color: var(--dim); font-weight: 400; font-size: 16px; }
+  .acard p { color: var(--muted); font-size: 16px; line-height: 1.5; margin: 0 0 18px; min-height: 48px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: rgba(0,0,0,.18); min-width: 0; }
+  .stat .k { font-family: var(--mono); font-size: 10px; letter-spacing: .18em; color: var(--dim); text-transform: uppercase; }
+  .stat .v { margin-top: 6px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .open { display: block; margin-top: 16px; font-family: var(--mono); font-size: 11px; letter-spacing: .18em; color: var(--dim); text-transform: uppercase; }
+  .acard:hover .open { color: var(--gold); }
+
+  .section { display: none; } .section.active { display: block; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-top: 18px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input, select { background: #100c15; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; font: inherit; font-size: 13px; }
+  input[type=text] { flex: 1; min-width: 220px; }
+  button.btn { background: rgba(217,164,91,.14); color: var(--text); border: 1px solid rgba(217,164,91,.4); padding: 9px 15px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
+  button.btn:hover { background: rgba(217,164,91,.26); }
+  button.btn.secondary { background: #1e1829; border-color: var(--line); font-weight: 500; }
+  .list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  .item { background: #130f19; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .small { font-size: 12px; color: var(--muted); margin-top: 3px; word-break: break-all; }
+  .badge { font-family: var(--mono); font-size: 10.5px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line2); text-transform: uppercase; letter-spacing: .1em; }
+  .badge.queued { color: var(--blue); } .badge.running { color: var(--amber); } .badge.completed, .badge.ready { color: var(--green); }
+  .badge.failed, .badge.degraded, .badge.error { color: var(--red); } .badge.scheduled { color: #c792ea; } .badge.cancelled { color: var(--dim); }
+  pre { background: #0d0a12; border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow: auto; font-family: var(--mono); font-size: 12px; line-height: 1.55; white-space: pre-wrap; max-height: 380px; margin: 12px 0 0; }
+  .toast { font-size: 12px; color: var(--gold); margin-top: 8px; min-height: 16px; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(5,3,8,.66); display: none; align-items: flex-start; justify-content: center; padding-top: 12vh; z-index: 20; }
+  .overlay.open { display: flex; }
+  .modal { width: min(560px, 92vw); background: #1a1523; border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.6); overflow: hidden; }
+  .modal input { width: 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 16px 18px; font-size: 15px; background: transparent; }
+  .modal input:focus { outline: none; }
+  .cmd { display: flex; justify-content: space-between; padding: 11px 18px; cursor: pointer; font-size: 14px; border: 0; background: none; color: var(--text); width: 100%; font-family: inherit; text-align: left; }
+  .cmd.sel, .cmd:hover { background: rgba(217,164,91,.12); }
+  .cmd span { color: var(--dim); font-family: var(--mono); font-size: 11px; }
+  .detail { padding: 22px; }
+  .detail h2 { margin: 0 0 6px; font-size: 22px; }
+
+  @media (max-width: 1100px) { .tiles { grid-template-columns: repeat(3, 1fr); } .agents { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; } aside { position: static; height: auto; } .agents, .tiles { grid-template-columns: 1fr; } h1 { font-size: 38px; } main { padding: 22px 18px; } }
+</style>
+</head>
+<body>
+<aside>
+  <div class="eyebrow">Local &middot; Studio</div>
+  <div class="brand">Workforce <em>OS</em></div>
+
+  <div class="nav-label">Workspace</div>
+  <button class="nav-btn active" data-tab="overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Mission Control</button>
+  <button class="nav-btn" data-tab="docs"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>Document Pipeline</button>
+  <button class="nav-btn" data-tab="tasks"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 2 2 3-3M8 16h8"/></svg>Task Queue</button>
+  <button class="nav-btn" data-tab="safety"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Safety</button>
+  <button class="nav-btn" data-tab="computer"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>Computer</button>
+  <button class="nav-btn" data-tab="systems"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>MCP &amp; Health</button>
+
+  <div class="nav-label">Agents</div>
+  <div id="agent-rail"></div>
+
+  <div class="wired">
+    <div class="eyebrow">Wired</div>
+    <div class="names" id="wired-names">&hellip;</div>
+  </div>
+</aside>
+
+<main>
+  <div class="top">
+    <div>
+      <div class="kicker"><span class="roman">I.</span><span class="bar"></span><span id="kicker-title">Mission Control</span></div>
+      <h1 id="page-title">Mission Control</h1>
+      <p class="sub" id="page-sub">Status of every agent, every document, every task.</p>
+      <div class="clock"><i id="clock">--:--</i> &middot; Local &middot; Studio</div>
+    </div>
+    <div class="toolbar">
+      <button class="chip" id="palette-btn">Command palette <span style="color:var(--dim)">Ctrl K</span></button>
+      <span class="chip static" id="overall"><span class="bars"><i></i><i></i><i></i><i></i></span><span id="overall-text">Checking</span></span>
+    </div>
+  </div>
+
+  <section id="tab-overview" class="section active">
+    <div class="tiles" id="tiles"></div>
+    <div class="divider">&#10022;</div>
+    <div class="kicker"><span class="roman">II.</span><span class="bar"></span>Agents &middot; click to open control room</div>
+    <div class="agents" id="agent-cards"></div>
+    <div class="divider">&#10022;</div>
+    <div class="kicker"><span class="roman">III.</span><span class="bar"></span>Configured MCP servers</div>
+    <div class="list" id="mcp-list"></div>
+  </section>
+
+  <section id="tab-docs" class="section">
+    <div class="panel">
+      <div class="eyebrow">Choose a document from the permitted folders</div>
+      <div class="row">
+        <select id="file-root"><option value="desktop">Desktop</option><option value="downloads">Downloads</option></select>
+        <button class="btn secondary" id="browse-files">Refresh</button>
+        <button class="btn" id="ingest-selected" disabled>Index selected file</button>
+      </div>
+      <div class="small" id="file-location"></div>
+      <div class="list" id="file-list"></div>
+      <div class="toast" id="file-msg" role="status"></div>
+    </div>
+    <div class="panel">
+      <div class="eyebrow">Or index a folder inside Desktop or Downloads</div>
+      <div class="row">
+        <input type="text" id="ingest-path" placeholder="Full folder path inside Desktop or Downloads" />
+        <button class="btn" id="ingest-btn">Ingest documents</button>
+      </div>
+      <div class="small" id="roots-note"></div>
+      <div class="toast" id="ingest-msg"></div>
+    </div>
+    <div class="panel">
+      <div class="row">
+        <input type="text" id="doc-query" placeholder="Search indexed documents (SQLite FTS5)" />
+        <select id="doc-type"><option value="">All types</option><option value="pdf">PDF</option><option value="docx">DOCX</option><option value="txt">TXT</option><option value="html">HTML</option><option value="csv">CSV</option></select>
+        <button class="btn" id="search-btn">Search</button>
+      </div>
+      <div class="list" id="doc-list"></div>
+    </div>
+    <div class="panel" id="doc-detail" style="display:none">
+      <div class="row" style="justify-content:space-between"><strong id="doc-detail-title"></strong><button class="btn secondary" id="flash-btn">Analyze with Gemini Flash</button></div>
+      <div class="toast" id="flash-msg"></div>
+      <pre id="doc-excerpt"></pre>
+    </div>
+  </section>
+
+  <section id="tab-tasks" class="section">
+    <div class="panel">
+      <div class="row">
+        <input type="text" id="task-title" placeholder="New task title" />
+        <select id="task-type"><option>general</option><option>doc_batch</option><option>research</option><option>code_review</option><option>monitor</option></select>
+        <select id="task-status-init"><option>queued</option><option>scheduled</option></select>
+        <input type="number" id="task-priority" value="5" min="1" max="10" style="width:76px" title="Priority 1 (highest) to 10" />
+        <button class="btn" id="add-task-btn">Add task</button>
+        <button class="btn secondary" id="claim-btn">Claim next (max 2)</button>
+      </div>
+      <div class="toast" id="task-msg"></div>
+    </div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><strong>Task queue</strong>
+        <select id="task-filter"><option value="">All statuses</option><option>running</option><option>queued</option><option>scheduled</option><option>completed</option><option>failed</option><option>cancelled</option></select>
+      </div>
+      <div class="list" id="task-list"></div>
+    </div>
+  </section>
+
+  <section id="tab-computer" class="section">
+    <div class="panel">
+      <div class="row">
+        <label for="computer-run">Run</label>
+        <select id="computer-run"></select>
+        <button class="btn secondary" id="computer-safety">Open Safety</button>
+        <button class="btn" id="run-notepad">Run Notepad pilot</button>
+      </div>
+      <div class="toast" id="computer-summary" role="status"></div>
+      <div class="toast" id="pilot-status" role="status"></div>
+      <div class="list" id="computer-steps"></div>
+      <figure id="computer-preview" hidden>
+        <img id="computer-image" alt="" style="display:block;max-width:100%;height:auto">
+        <figcaption class="small" id="computer-caption"></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="tab-safety" class="section">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between">
+        <div><div class="eyebrow">Kill switch</div><strong id="stop-state">Checking&hellip;</strong>
+          <div class="small">Stops the worker and blocks every PC action until resumed.</div></div>
+        <button class="btn" id="stop-btn" style="background:#b3261e;border-color:#b3261e">STOP everything</button>
+      </div>
+      <div class="toast" id="safety-msg"></div>
+    </div>
+    <div class="panel"><div class="eyebrow">Waiting for your approval</div><div class="list" id="approval-list"></div></div>
+    <div class="panel"><div class="eyebrow">Action log (latest 40)</div><div class="list" id="action-list"></div></div>
+  </section>
+
+  <section id="tab-systems" class="section">
+    <div class="panel"><div class="eyebrow">Runtime &amp; dependencies</div><pre id="sys-json"></pre></div>
+  </section>
+</main>
+
+<div class="overlay" id="palette"><div class="modal"><input id="palette-input" type="text" placeholder="Type a command&hellip;" autocomplete="off" /><div id="palette-list"></div></div></div>
+<div class="overlay" id="agent-modal"><div class="modal"><div class="detail" id="agent-detail"></div></div></div>
+
+<script>
+  const TOKEN = document.querySelector('meta[name="wf-token"]').content;
+  const STYLE = {
+    'claude-code': ['#e0784f', 'C'], 'claude-desktop': ['#d1693f', 'C'], antigravity: ['#7c5cff', 'A'],
+    codex: ['#2f7d62', 'X'], kimi: ['#2aa7e0', 'K'], cursor: ['#9a9aa8', 'Cu'], ollama: ['#c9c2b8', 'O'],
+    copilot: ['#5e7bff', 'G'], perplexity: ['#20b8cd', 'P'], replit: ['#f26207', 'R'],
+    opencode: ['#3fb950', 'Oc'], goose: ['#d29922', 'Go'], aider: ['#14b8a6', 'Ai'], hermes: ['#a371f7', 'H'],
+    openclaw: ['#e5534b', 'Cl'], paperclip: ['#8b949e', 'Pc'], 'gemini-cli': ['#4285f4', 'Ge'], cline: ['#58a6ff', 'Cn'],
+    continue: ['#f0883e', 'Ct'], 'lm-studio': ['#6e7bff', 'LM'], jan: ['#ffa657', 'J'], windsurf: ['#2dd4bf', 'W'], chatgpt: ['#10a37f', 'Cg'],
+  };
+  const sty = id => STYLE[id] || ['#8b7fb0', '?'];
+  const state = { status: null, ticks: 0, latencies: [] };
+
+  function el(tag, attrs, text) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k === 'className') n.className = v; else if (k === 'style') n.style.cssText = v; else n.setAttribute(k, v);
+    }
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  async function api(url, opts) {
+    const o = Object.assign({}, opts); o.headers = Object.assign({}, o.headers);
+    const method = (o.method || 'GET').toUpperCase();
+    if (method !== 'GET') { o.headers['Content-Type'] = 'application/json'; o.headers['X-Workforce-Token'] = TOKEN; }
+    const t0 = performance.now();
+    const res = await fetch(url, o);
+    const data = await res.json();
+    if (url.startsWith('/api/status')) { state.latencies.push(performance.now() - t0); state.latencies = state.latencies.slice(-20); }
+    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+    return data;
+  }
+  const uiStatus = s => s === 'stopped' ? ['offline', 'Offline'] : s === 'configured' ? ['degraded', 'Degraded'] : ['online', 'Online'];
+  const dotCls = s => s === 'offline' ? 'err' : s === 'degraded' ? 'warn' : '';
+
+  const TITLES = {
+    overview: ['Mission Control', 'Status of every agent, every document, every task.'],
+    docs: ['Document Pipeline', 'Local extraction, SHA-256 caching and SQLite FTS5 search.'],
+    tasks: ['Task Queue', 'Persistent background tasks with strict concurrency caps.'],
+    computer: ['Computer', 'Follow desktop runs and review recorded steps.'],
+    safety: ['Safety', 'Kill switch, approvals and the log of every PC action.'],
+    systems: ['MCP & Health', 'Runtime, dependencies and MCP configuration.'],
+  };
+  function showTab(name) {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.section').forEach(s => s.classList.toggle('active', s.id === 'tab-' + name));
+    document.getElementById('page-title').textContent = TITLES[name][0];
+    document.getElementById('kicker-title').textContent = TITLES[name][0];
+    document.getElementById('page-sub').textContent = TITLES[name][1];
+    if (name === 'computer') loadComputer();
+    else clearComputerPreview();
+  }
+  document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+  function tile(label, value, note, dot, italic) {
+    const t = el('div', { className: 'tile' });
+    const lab = el('div', { className: 'lab' }); lab.appendChild(el('span', {}, label));
+    if (dot !== null) lab.appendChild(el('span', { className: 'dot ' + dot }));
+    t.appendChild(lab);
+    t.appendChild(el('div', { className: 'val' + (italic ? ' mono' : '') }, value));
+    t.appendChild(el('div', { className: 'note' }, note));
+    return t;
+  }
+  function p50(a) { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; }
+
+  function openAgent(ag) {
+    const d = document.getElementById('agent-detail'); d.textContent = '';
+    d.appendChild(el('h2', {}, ag.name));
+    d.appendChild(el('div', { className: 'small' }, ag.role));
+    const rows = [['Status', ag.status], ['Version', ag.version || '-'], ['Executable', ag.executable || '-'],
+      ['Store packages', (ag.store_packages || []).join(', ') || '-'], ['IDE extensions', (ag.ide_extensions || []).join(', ') || '-'],
+      ['Config folders', (ag.config_dirs || []).join(', ') || '-']];
+    rows.forEach(([k, v]) => { const r = el('div', { className: 'item', style: 'margin-top:8px' }); r.appendChild(el('div', { className: 'eyebrow' }, k)); r.appendChild(el('div', { className: 'small', style: 'margin:0;text-align:right' }, v)); d.appendChild(r); });
+    document.getElementById('agent-modal').classList.add('open');
+  }
+
+  function render(s) {
+    state.status = s;
+    const agents = s.agents || [];
+    const byId = id => agents.find(a => a.id === id);
+
+    const mcp = s.mcp_servers || [];
+    const ready = mcp.filter(m => m.status === 'ready').length;
+    const offline = agents.filter(a => a.status === 'stopped').length;
+    const issues = (mcp.length - ready);
+    const overall = document.getElementById('overall');
+    const bars = overall.querySelector('.bars');
+    bars.className = 'bars' + (issues ? ' warn' : '');
+    document.getElementById('overall-text').textContent = issues ? issues + ' MCP issue' + (issues > 1 ? 's' : '') : 'All systems';
+
+    const tiles = document.getElementById('tiles'); tiles.textContent = '';
+    [['claude-code', 'Claude Code'], ['antigravity', 'Antigravity'], ['ollama', 'Ollama']].forEach(([id, label]) => {
+      const a = byId(id);
+      if (!a) { tiles.appendChild(tile(label, 'Not found', 'not installed', 'idle')); return; }
+      const [c, txt] = uiStatus(a.status);
+      tiles.appendChild(tile(label, txt, a.version || a.summary || a.status, dotCls(c)));
+    });
+    tiles.appendChild(tile('Heartbeat', String(state.ticks), 'poll ticks · 15s', 'warn', true));
+    const lat = p50(state.latencies);
+    tiles.appendChild(tile('Latency', lat === null ? '...' : Math.round(lat) + ' ms', 'status API p50', lat !== null && lat > 1500 ? 'warn' : ''));
+    tiles.appendChild(tile('Gemini Flash', s.gemini_flash_ready ? 'Ready' : 'Local only', s.gemini_api_key_set ? 'API key set' : 'no API key set', s.gemini_flash_ready ? '' : 'warn'));
+
+    const rail = document.getElementById('agent-rail'); rail.textContent = '';
+    const cards = document.getElementById('agent-cards'); cards.textContent = '';
+    agents.forEach(ag => {
+      const [color, letter] = sty(ag.id);
+      const [c, txt] = uiStatus(ag.status);
+      const link = el('button', { className: 'agent-link' });
+      const av = el('span', { className: 'avatar', style: 'background:' + color }, letter);
+      link.appendChild(av); link.appendChild(document.createTextNode(ag.name));
+      link.onclick = () => { showTab('overview'); openAgent(ag); };
+      rail.appendChild(link);
+
+      const card = el('button', { className: 'acard', style: '--tint:' + color });
+      const r1 = el('div', { className: 'row1' });
+      r1.appendChild(el('div', { className: 'icon' }, letter));
+      const st = el('span', { className: 'status ' + c }); st.appendChild(el('span', { className: 'dot ' + dotCls(c) })); st.appendChild(document.createTextNode(txt));
+      r1.appendChild(st); card.appendChild(r1);
+      card.appendChild(el('h3', {}, ag.name));
+      card.appendChild(el('p', {}, ag.role));
+      const stats = el('div', { className: 'stats' });
+      [['Version', ag.version || '-'], ['Kind', (ag.kind || '').replace('_', ' ')]].forEach(([k, v]) => {
+        const b = el('div', { className: 'stat' }); b.appendChild(el('div', { className: 'k' }, k)); b.appendChild(el('div', { className: 'v' }, v)); stats.appendChild(b);
+      });
+      card.appendChild(stats);
+      card.appendChild(el('span', { className: 'open' }, 'Open control room →'));
+      card.onclick = () => openAgent(ag);
+      cards.appendChild(card);
+    });
+
+    document.getElementById('wired-names').textContent = mcp.length ? mcp.map(m => m.name).join(' · ') : 'no MCP servers';
+    const list = document.getElementById('mcp-list'); list.textContent = '';
+    mcp.forEach(m => {
+      const it = el('div', { className: 'item' }); const l = el('div');
+      l.appendChild(el('strong', {}, m.name)); l.appendChild(el('div', { className: 'small' }, m.detail));
+      it.appendChild(l); it.appendChild(el('span', { className: 'badge ' + m.status }, m.status)); list.appendChild(it);
+    });
+    document.getElementById('sys-json').textContent = JSON.stringify(s, null, 2);
+    document.getElementById('roots-note').textContent = 'Allowed ingest folders: ' + (s.allowed_ingest_roots || []).join('  |  ');
+  }
+
+  async function loadStatus(force) { render(await api('/api/status' + (force ? '?refresh=1' : ''))); }
+
+  const fileBrowser = { root: 'desktop', relative: '', selected: null };
+  async function browseFiles(relative) {
+    if (relative !== undefined) fileBrowser.relative = relative;
+    fileBrowser.selected = null;
+    document.getElementById('ingest-selected').disabled = true;
+    const list = document.getElementById('file-list'); list.textContent = 'Loading permitted files…';
+    const query = new URLSearchParams({ root: fileBrowser.root, relative: fileBrowser.relative });
+    try {
+      const data = await api('/api/files?' + query.toString());
+      document.getElementById('file-location').textContent = data.root_path + (data.relative ? '\\' + data.relative.replaceAll('/', '\\') : '');
+      list.textContent = '';
+      if (data.relative) {
+        const parent = el('button', { className: 'btn secondary' }, '↑ Parent folder');
+        parent.onclick = () => browseFiles(data.relative.split('/').slice(0, -1).join('/'));
+        const row = el('div', { className: 'item' }); row.appendChild(parent); list.appendChild(row);
+      }
+      if (!data.entries.length) list.appendChild(el('div', { className: 'small' }, 'No supported documents or subfolders here.'));
+      data.entries.forEach(entry => {
+        const row = el('div', { className: 'item' });
+        const button = el('button', { className: 'btn secondary' }, (entry.kind === 'folder' ? '📁  ' : '📄  ') + entry.name);
+        button.style.textAlign = 'left';
+        if (entry.kind === 'folder') button.onclick = () => browseFiles(entry.relative);
+        else {
+          button.onclick = () => {
+            fileBrowser.selected = entry.relative;
+            document.querySelectorAll('#file-list button[data-file]').forEach(b => b.classList.remove('active'));
+            button.classList.add('active');
+            document.getElementById('ingest-selected').disabled = false;
+            document.getElementById('file-msg').textContent = 'Selected ' + entry.name + ' (' + formatBytes(entry.size) + ').';
+          };
+          button.setAttribute('data-file', '1');
+          row.appendChild(el('span', { className: 'small' }, formatBytes(entry.size)));
+        }
+        row.prepend(button); list.appendChild(row);
+      });
+      if (!data.entries.length && !data.relative) list.appendChild(el('div', { className: 'small' }, 'Choose a folder on your Desktop or in Downloads to find a PDF or other supported file.'));
+    } catch (e) { list.textContent = 'Could not list this folder: ' + e.message; }
+  }
+  function formatBytes(value) {
+    if (!value) return '0 B';
+    const units = ['B', 'KB', 'MB', 'GB']; let size = value, unit = 0;
+    while (size >= 1024 && unit < units.length - 1) { size /= 1024; unit++; }
+    return (unit ? size.toFixed(1) : size) + ' ' + units[unit];
+  }
+  document.getElementById('file-root').onchange = event => { fileBrowser.root = event.target.value; browseFiles(''); };
+  document.getElementById('browse-files').onclick = () => browseFiles(fileBrowser.relative);
+  document.getElementById('ingest-selected').onclick = async () => {
+    if (!fileBrowser.selected) return;
+    const msg = document.getElementById('file-msg'); msg.textContent = 'Indexing selected file locally…';
+    try {
+      const result = await api('/api/docs/ingest', { method: 'POST', body: JSON.stringify({ root: fileBrowser.root, relative: fileBrowser.selected, recursive: false }) });
+      msg.textContent = 'Done: indexed ' + result.indexed + ' · cached ' + result.cached + ' · updated ' + result.updated + (result.errors?.length ? ' · errors ' + result.errors.length : '');
+      await Promise.all([loadStatus(), searchDocs()]);
+    } catch (e) { msg.textContent = 'Error: ' + e.message; }
+  };
+
+  async function searchDocs() {
+    const q = document.getElementById('doc-query').value.trim(), t = document.getElementById('doc-type').value;
+    const docs = await api('/api/docs/search?q=' + encodeURIComponent(q) + '&doc_type=' + encodeURIComponent(t));
+    const list = document.getElementById('doc-list'); list.textContent = '';
+    if (!docs.length) { list.appendChild(el('div', { className: 'small' }, 'Nothing indexed yet. Ingest a folder above.')); return; }
+    docs.forEach(d => {
+      const it = el('div', { className: 'item' }); const l = el('div');
+      l.appendChild(el('strong', {}, '[#' + d.id + '] ' + (d.title || d.file_name) + ' (' + d.doc_type + ')'));
+      l.appendChild(el('div', { className: 'small' }, d.snippet || d.source_path));
+      const b = el('button', { className: 'btn secondary' }, 'Inspect excerpt'); b.onclick = () => showDoc(d.id, q);
+      it.appendChild(l); it.appendChild(b); list.appendChild(it);
+    });
+  }
+  async function showDoc(id, q) {
+    const doc = await api('/api/docs/' + id + '?include_tables=1&q=' + encodeURIComponent(q || ''));
+    document.getElementById('doc-detail').style.display = 'block';
+    document.getElementById('doc-detail-title').textContent = (doc.title || doc.file_name) + ' (' + doc.total_chars + ' chars)';
+    document.getElementById('flash-msg').textContent = doc.summary ? JSON.stringify(doc.summary) : '';
+    document.getElementById('doc-excerpt').textContent = doc.excerpt || '(empty)';
+    document.getElementById('flash-btn').onclick = async () => {
+      try { document.getElementById('flash-msg').textContent = JSON.stringify(await api('/api/docs/' + id + '/analyze', { method: 'POST', body: '{}' })); }
+      catch (e) { document.getElementById('flash-msg').textContent = 'Error: ' + e.message; }
+    };
+  }
+  async function ingestDocs() {
+    const msg = document.getElementById('ingest-msg'); msg.textContent = 'Ingesting...';
+    const path = document.getElementById('ingest-path').value.trim();
+    if (!path) { msg.textContent = 'Enter a folder path inside Desktop or Downloads.'; return; }
+    try {
+      const r = await api('/api/docs/ingest', { method: 'POST', body: JSON.stringify({ path }) });
+      msg.textContent = 'Indexed ' + r.indexed + ' · updated ' + r.updated + ' · cached ' + r.cached + ' · dedup ' + r.deduplicated + (r.errors && r.errors.length ? ' · errors ' + r.errors.length : '');
+      await Promise.all([loadStatus(), searchDocs()]);
+    } catch (e) { msg.textContent = 'Error: ' + e.message; }
+  }
+  async function loadTasks() {
+    const tasks = await api('/api/tasks?status=' + encodeURIComponent(document.getElementById('task-filter').value));
+    const list = document.getElementById('task-list'); list.textContent = '';
+    if (!tasks.length) { list.appendChild(el('div', { className: 'small' }, 'No tasks yet.')); return; }
+    tasks.forEach(t => {
+      const it = el('div', { className: 'item' }); const l = el('div');
+      const h = el('strong', {}, t.code + ' · ' + t.title + ' '); l.appendChild(h); l.appendChild(el('span', { className: 'badge ' + t.status }, t.status));
+      l.appendChild(el('div', { className: 'small' }, 'type=' + t.task_type + ' · priority=' + t.priority));
+      const r = el('div', { className: 'row' });
+      if (t.status === 'running') { const b = el('button', { className: 'btn secondary' }, 'Complete'); b.onclick = () => setTask(t.id, 'completed'); r.appendChild(b); }
+      if (t.status === 'running' || t.status === 'queued' || t.status === 'scheduled') { const b = el('button', { className: 'btn secondary' }, 'Cancel'); b.onclick = () => setTask(t.id, 'cancelled'); r.appendChild(b); }
+      it.appendChild(l); it.appendChild(r); list.appendChild(it);
+    });
+  }
+  async function addTask() {
+    const title = document.getElementById('task-title').value.trim(), msg = document.getElementById('task-msg');
+    if (!title) { msg.textContent = 'Enter a title first.'; return; }
+    try {
+      const t = await api('/api/tasks', { method: 'POST', body: JSON.stringify({ title, task_type: document.getElementById('task-type').value, status: document.getElementById('task-status-init').value, priority: Number(document.getElementById('task-priority').value || 5) }) });
+      document.getElementById('task-title').value = ''; msg.textContent = 'Created ' + t.code + ' (' + t.status + ').';
+      await Promise.all([loadStatus(), loadTasks()]);
+    } catch (e) { msg.textContent = 'Error: ' + e.message; }
+  }
+  async function claimTask() {
+    try {
+      const r = await api('/api/tasks/claim', { method: 'POST', body: JSON.stringify({ max_concurrent: 2 }) });
+      document.getElementById('task-msg').textContent = r.claimed ? 'Claimed ' + r.task.code + ': ' + r.task.title : r.reason;
+      await Promise.all([loadStatus(), loadTasks()]);
+    } catch (e) { document.getElementById('task-msg').textContent = 'Error: ' + e.message; }
+  }
+  async function setTask(id, status) {
+    try { await api('/api/tasks/' + id + '/status', { method: 'POST', body: JSON.stringify({ status }) }); }
+    catch (e) { document.getElementById('task-msg').textContent = 'Error: ' + e.message; }
+    await Promise.all([loadStatus(), loadTasks()]);
+  }
+
+  async function loadSafety() {
+    const d = await api('/api/safety');
+    const st = document.getElementById('stop-state'), btn = document.getElementById('stop-btn');
+    st.textContent = d.stopped ? 'STOPPED - nothing can run' : 'Running normally';
+    btn.textContent = d.stopped ? 'Resume' : 'STOP everything';
+    btn.dataset.on = d.stopped ? '0' : '1';
+    const al = document.getElementById('approval-list'); al.textContent = '';
+    if (!d.pending.length) al.appendChild(el('div', { className: 'small' }, 'Nothing waiting.'));
+    d.pending.forEach(a => {
+      const it = el('div', { className: 'item' }); const l = el('div');
+      l.appendChild(el('strong', {}, '#' + a.id + ' ' + a.tool));
+      l.appendChild(el('div', { className: 'small' }, a.reason + ' - ' + a.detail));
+      const r = el('div', { className: 'row' });
+      const ok = el('button', { className: 'btn' }, 'Approve'); ok.onclick = () => decideApproval(a.id, true);
+      const no = el('button', { className: 'btn secondary' }, 'Deny'); no.onclick = () => decideApproval(a.id, false);
+      r.appendChild(ok); r.appendChild(no); it.appendChild(l); it.appendChild(r); al.appendChild(it);
+    });
+    const lg = document.getElementById('action-list'); lg.textContent = '';
+    if (!d.recent.length) lg.appendChild(el('div', { className: 'small' }, 'No actions yet.'));
+    d.recent.forEach(a => {
+      const it = el('div', { className: 'item' }); const l = el('div');
+      l.appendChild(el('strong', {}, a.outcome));
+      l.appendChild(el('div', { className: 'small' }, a.created_at.replace('T', ' ').slice(0, 19) + ' UTC - ' + a.detail));
+      it.appendChild(l); lg.appendChild(it);
+    });
+  }
+  const runSelect = document.getElementById('computer-run');
+  const preview = document.getElementById('computer-preview');
+  const previewImage = document.getElementById('computer-image');
+  const runHeaders = { 'X-Workforce-Token': TOKEN };
+  let runRefreshActive = false, shownRun = '', previewRequest = 0, previewUrl = '';
+
+  function clearComputerPreview() {
+    previewRequest++;
+    preview.hidden = true;
+    previewImage.removeAttribute('src');
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = '';
+  }
+
+  async function showComputerScreenshot(path, step) {
+    clearComputerPreview();
+    const request = previewRequest;
+    const response = await fetch(path, { headers: runHeaders });
+    if (!response.ok) throw new Error('Screenshot unavailable.');
+    const blob = await response.blob();
+    if (request !== previewRequest) return;
+    previewUrl = URL.createObjectURL(blob);
+    previewImage.src = previewUrl;
+    previewImage.alt = 'Desktop before step ' + step;
+    document.getElementById('computer-caption').textContent = previewImage.alt;
+    preview.hidden = false;
+  }
+
+  async function loadComputer() {
+    if (runRefreshActive || !document.getElementById('tab-computer').classList.contains('active')) return;
+    const summary = document.getElementById('computer-summary');
+    const steps = document.getElementById('computer-steps');
+    runRefreshActive = true;
+    try {
+      const runs = await api('/api/runs', { headers: runHeaders });
+      const selected = runSelect.value;
+      const runOptions = runs.map(run => run.run_id);
+      if (JSON.stringify(runOptions) !== JSON.stringify(Array.from(runSelect.options, option => option.value))) {
+        runSelect.replaceChildren(...runs.map(run => el('option', { value: run.run_id }, run.started + ' · ' + run.goal)));
+      }
+      if (!runs.length) {
+        summary.textContent = 'No computer runs recorded yet.';
+        steps.replaceChildren();
+        clearComputerPreview();
+        shownRun = '';
+        return;
+      }
+      runSelect.value = runOptions.includes(selected) ? selected : runOptions[0];
+      if (selected !== runSelect.value) clearComputerPreview();
+      const path = '/api/runs/' + encodeURIComponent(runSelect.value);
+      const run = await api(path, { headers: runHeaders });
+      if (runSelect.value !== run.run_id || !document.getElementById('tab-computer').classList.contains('active')) return;
+      const key = JSON.stringify([run.run_id, run.status, run.result, run.steps]);
+      if (key === shownRun && !summary.textContent.startsWith('Error:')) return;
+      shownRun = key;
+      summary.textContent = run.status + (run.result ? ' · ' + run.result : '');
+      steps.replaceChildren(...run.steps.map(step => {
+        const row = el('div', { className: 'item' });
+        const detail = el('div');
+        detail.appendChild(el('strong', {}, step.step + ' · ' + step.action.action));
+        detail.appendChild(el('div', { className: 'small' },
+          [step.model, step.result || (step.waiting_approval ? 'Waiting for approval #' + step.waiting_approval : '')].filter(Boolean).join(' · ')));
+        row.appendChild(detail);
+        if (step.screenshot) {
+          const button = el('button', { className: 'btn secondary' }, 'View screenshot');
+          button.onclick = () => showComputerScreenshot(path + '/' + encodeURIComponent(step.screenshot), step.step)
+            .catch(error => { summary.textContent = 'Error: ' + error.message; });
+          row.appendChild(button);
+        }
+        return row;
+      }));
+    } catch (error) {
+      summary.textContent = 'Error: ' + error.message;
+    } finally {
+      runRefreshActive = false;
+    }
+  }
+  runSelect.onchange = () => { clearComputerPreview(); loadComputer(); };
+  document.getElementById('computer-safety').onclick = () => showTab('safety');
+  document.getElementById('run-notepad').onclick = async event => {
+    const button = event.currentTarget, status = document.getElementById('pilot-status');
+    button.disabled = true;
+    try {
+      let task = await api('/api/computer/notepad-pilot', { method: 'POST', body: '{}' });
+      while (['queued', 'running'].includes(task.status)) {
+        status.textContent = task.code + ' · ' + task.status + '. Open Safety to approve, then return to the scratch Notepad window.';
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        task = await api('/api/tasks/' + task.id);
+      }
+      status.textContent = task.code + ' · ' + task.status + ' · ' +
+        (task.result?.scratch_file || task.error_text || '');
+    } catch (error) { status.textContent = error.message; }
+    finally { button.disabled = false; }
+  };
+
+  async function toggleStop() {
+    const turnOn = document.getElementById('stop-btn').dataset.on !== '0';
+    try { await api('/api/safety/stop', { method: 'POST', body: JSON.stringify({ on: turnOn }) }); } catch (e) { document.getElementById('safety-msg').textContent = 'Error: ' + e.message; }
+    await loadSafety();
+  }
+  async function decideApproval(id, approve) {
+    try { await api('/api/safety/decide', { method: 'POST', body: JSON.stringify({ id, approve }) }); } catch (e) { document.getElementById('safety-msg').textContent = 'Error: ' + e.message; }
+    await loadSafety();
+  }
+  document.getElementById('stop-btn').onclick = toggleStop;
+  document.getElementById('ingest-btn').onclick = ingestDocs;
+  browseFiles('');
+  document.getElementById('search-btn').onclick = searchDocs;
+  document.getElementById('add-task-btn').onclick = addTask;
+  document.getElementById('claim-btn').onclick = claimTask;
+  document.getElementById('task-filter').onchange = loadTasks;
+
+  // Command palette
+  const commands = () => {
+    const c = Object.keys(TITLES).map(k => ({ label: 'Go to ' + TITLES[k][0], hint: 'navigate', run: () => showTab(k) }));
+    c.push({ label: 'Refresh everything', hint: 'action', run: refreshAll });
+    ((state.status && state.status.agents) || []).forEach(a => c.push({ label: 'Open ' + a.name + ' control room', hint: 'agent', run: () => { showTab('overview'); openAgent(a); } }));
+    return c;
+  };
+  let sel = 0, shown = [];
+  function renderPalette() {
+    const q = document.getElementById('palette-input').value.toLowerCase();
+    shown = commands().filter(c => c.label.toLowerCase().includes(q));
+    sel = Math.min(sel, Math.max(0, shown.length - 1));
+    const box = document.getElementById('palette-list'); box.textContent = '';
+    shown.forEach((c, i) => { const b = el('button', { className: 'cmd' + (i === sel ? ' sel' : '') }); b.appendChild(el('div', {}, c.label)); b.appendChild(el('span', {}, c.hint)); b.onclick = () => runCmd(c); box.appendChild(b); });
+  }
+  function runCmd(c) { closeOverlays(); c.run(); }
+  function openPalette() { document.getElementById('palette').classList.add('open'); const i = document.getElementById('palette-input'); i.value = ''; sel = 0; renderPalette(); i.focus(); }
+  function closeOverlays() { document.querySelectorAll('.overlay').forEach(o => o.classList.remove('open')); }
+  document.getElementById('palette-btn').onclick = openPalette;
+  document.getElementById('palette-input').addEventListener('input', () => { sel = 0; renderPalette(); });
+  document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) closeOverlays(); }));
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openPalette(); return; }
+    if (e.key === 'Escape') closeOverlays();
+    if (document.getElementById('palette').classList.contains('open')) {
+      if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, shown.length - 1); renderPalette(); e.preventDefault(); }
+      if (e.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); renderPalette(); e.preventDefault(); }
+      if (e.key === 'Enter' && shown[sel]) runCmd(shown[sel]);
+    }
+  });
+
+  function tickClock() { const d = new Date(); document.getElementById('clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  async function refreshAll() { await Promise.all([loadStatus(true), searchDocs(), loadTasks(), loadSafety()]).catch(e => console.error(e)); }
+  tickClock(); setInterval(tickClock, 15000);
+  refreshAll();
+  setInterval(() => { state.ticks += 1; loadStatus().catch(() => {}); }, 15000);
+  setInterval(() => loadSafety().catch(() => {}), 5000);
+  setInterval(loadComputer, 2000);
+</script>
+</body>
+</html>

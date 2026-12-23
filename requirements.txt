@@ -1,0 +1,8 @@
+mcp[cli]>=1.26,<2
+pyautogui>=0.9.54
+mss>=10.0
+pillow>=11.0
+pymupdf>=2.2
+python-docx>=1.2
+google-genai>=3.7.0
+pydantic>=2.12.5

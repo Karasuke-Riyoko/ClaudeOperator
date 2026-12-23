@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "claude-operator": {
+      "command": "C:\\Users\\Asus\\ClaudeOperator\\.venv\\Scripts\\python.exe",
+      "args": ["C:\\Users\\Asus\\ClaudeOperator\\server.py"],
+      "cwd": "C:\\Users\\Asus\\ClaudeOperator"
+    },
+    "ai-workforce": {
+      "command": "C:\\Users\\Asus\\ClaudeOperator\\.venv\\Scripts\\python.exe",
+      "args": ["C:\\Users\\Asus\\ClaudeOperator\\workforce_mcp.py"],
+      "cwd": "C:\\Users\\Asus\\ClaudeOperator"
+    }
+  }
+}
